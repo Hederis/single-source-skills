@@ -1,0 +1,406 @@
+{
+  "special_handling": {
+    "hwprnumlist": {
+      "default_child": "hblkoli",
+      "allowed_children": ["hblkoli"],
+      "allowed_parents": ["sections", "wrappers"],
+      "element": "ol",
+      "text_allowed": false
+    },
+    "hwprbulletlist": {
+      "default_child": "hblkuli",
+      "allowed_children": ["hblkuli"],
+      "allowed_parents": ["sections", "wrappers"],
+      "element": "ul",
+      "text_allowed": false
+    },
+    "hwprsimplelist": {
+      "default_child": "hblkuli",
+      "allowed_children": ["hblkuli"],
+      "allowed_parents": ["sections", "wrappers"],
+      "element": "ul",
+      "text_allowed": false
+    },
+    "hblkoli": {
+      "default_child": "hblklip",
+      "allowed_children": "any",
+      "allowed_parents": ["hwprbulletlist", "hwprsimplelist"],
+      "element": "li",
+      "text_allowed": false
+    },
+    "hblkuli": {
+      "default_child": "hblklip",
+      "allowed_children": "any",
+      "allowed_parents": ["hwprnumlist"],
+      "element": "li",
+      "text_allowed": false
+    },
+    "hblktocFM": {
+      "default_child": "hblklip",
+      "allowed_children": "any",
+      "allowed_parents": ["hwprnumlist"],
+      "element": "li",
+      "text_allowed": false
+    },
+    "hblktocChap": {
+      "default_child": "hblklip",
+      "allowed_children": "any",
+      "allowed_parents": ["hwprnumlist"],
+      "element": "li",
+      "text_allowed": false
+    },
+    "hblktocPart": {
+      "default_child": "hblklip",
+      "allowed_children": "any",
+      "allowed_parents": ["hwprnumlist"],
+      "element": "li",
+      "text_allowed": false
+    },
+    "hblktocBM": {
+      "default_child": "hblklip",
+      "allowed_children": "any",
+      "allowed_parents": ["hwprnumlist"],
+      "element": "li",
+      "text_allowed": false
+    },
+    "hwprfootnote": {
+      "default_child": "hblkfootnote",
+      "allowed_children": ["hblkfootnote"],
+      "allowed_parents": ["blocks", "inlines"],
+      "element": "span",
+      "text_allowed": false
+    },
+    "hblkfootnote": {
+      "default_child": "",
+      "allowed_children": ["inlines"],
+      "allowed_parents": ["hwprfootnote"],
+      "element": "span",
+      "text_allowed": true
+    },
+    "hwprendnote": {
+      "default_child": "hblkendnote",
+      "allowed_children": ["hblkendnote"],
+      "allowed_parents": ["blocks", "inlines"],
+      "element": "span",
+      "text_allowed": false
+    },
+    "hblkendnote": {
+      "default_child": "",
+      "allowed_children": ["inlines"],
+      "allowed_parents": ["hwprendnote"],
+      "element": "span",
+      "text_allowed": true
+    },
+    "hwprtable": {
+      "default_child": "hwprtr",
+      "allowed_children": ["hwprtr"],
+      "allowed_parents": ["sections", "wrappers"],
+      "element": "table",
+      "text_allowed": false
+    },
+    "hwprtd": {
+      "default_child": "hblkp",
+      "allowed_children": ["blocks"],
+      "allowed_parents": ["hwprtr"],
+      "element": "td",
+      "text_allowed": false
+    },
+    "hwprtr": {
+      "default_child": "hwprtd",
+      "allowed_children": ["hwprtd"],
+      "allowed_parents": ["hwprtable"],
+      "element": "tr",
+      "text_allowed": false
+    }
+  },
+  "sections": {
+    "hsecchapter": {
+      "attributes": { "role": "doc-chapter" },
+      "element": "section",
+      "title": "Chapter"
+    },
+    "hsecdedication": {
+      "attributes": { "role": "doc-dedication" },
+      "element": "section",
+      "title": "Dedication"
+    },
+    "hsecforeword": {
+      "attributes": { "role": "doc-foreword" },
+      "element": "section",
+      "title": "Foreword"
+    },
+    "hsecpreface": {
+      "attributes": { "role": "doc-preface" },
+      "element": "section",
+      "title": "Preface"
+    },
+    "hsectoc": {
+      "attributes": { "role": "doc-toc" },
+      "element": "nav",
+      "title": "Contents"
+    },
+    "hsecintroduction": {
+      "attributes": { "role": "doc-introduction" },
+      "element": "section",
+      "title": "Introduction"
+    },
+    "hsecpart": {
+      "attributes": { "role": "doc-part" },
+      "element": "div",
+      "title": "Part"
+    },
+    "hsecinterlude": {
+      "attributes": { "role": "doc-chapter" },
+      "element": "section",
+      "title": "Interlude"
+    },
+    "hsecappendix": {
+      "attributes": { "role": "doc-appendix" },
+      "element": "section",
+      "title": "Appendix"
+    },
+    "hseccolophon": {
+      "attributes": { "role": "doc-colophon" },
+      "element": "section",
+      "title": "Colophon"
+    },
+    "hsecacknowledgments": {
+      "attributes": { "role": "doc-acknowledgments" },
+      "element": "section",
+      "title": "Acknowledgements"
+    },
+    "hsecafterword": {
+      "attributes": { "role": "doc-afterword" },
+      "element": "section",
+      "title": "Afterword"
+    },
+    "hsecconclusion": {
+      "attributes": { "role": "doc-conclusion" },
+      "element": "section",
+      "title": "Conclusion"
+    },
+    "hsecglossary": {
+      "attributes": { "role": "doc-glossary" },
+      "element": "section",
+      "title": "Glossary"
+    },
+    "hsecbibliography": {
+      "attributes": { "role": "doc-bibliography" },
+      "element": "section",
+      "title": "Bibliography"
+    },
+    "hsecindex": {
+      "attributes": { "role": "doc-index" },
+      "element": "section",
+      "title": "Index"
+    },
+    "hsecendnotes": {
+      "attributes": { "role": "doc-endnotes" },
+      "element": "section",
+      "title": "Endnotes"
+    },
+    "default": {
+      "attributes": {},
+      "element": "section",
+      "title": "Chapter"
+    }
+  },
+  "wrappers": {
+    "hwprsubsection": {
+      "element": "section",
+      "attributes": { "data-type": "subsection" }
+    },
+    "hwprsect1": {
+      "element": "section",
+      "attributes": { "data-type": "sect1" }
+    },
+    "hwprsect2": {
+      "element": "section",
+      "attributes": { "data-type": "sect2" }
+    },
+    "hwprsect3": {
+      "element": "section",
+      "attributes": { "data-type": "sect3" }
+    },
+    "hwprsect4": {
+      "element": "section",
+      "attributes": { "data-type": "sect4" }
+    },
+    "hwprsect5": {
+      "element": "section",
+      "attributes": { "data-type": "sect5" }
+    },
+    "hwprsect6": {
+      "element": "section",
+      "attributes": { "data-type": "sect6" }
+    },
+    "hwprsect7": {
+      "element": "section",
+      "attributes": { "data-type": "sect7" }
+    },
+    "hwprsect8": {
+      "element": "section",
+      "attributes": { "data-type": "sect8" }
+    },
+    "hwprsect9": {
+      "element": "section",
+      "attributes": { "data-type": "sect9" }
+    },
+    "hwprsidebar": {
+      "element": "aside",
+      "attributes": { "data-type": "sidebar" }
+    },
+    "hwprbox": {
+      "element": "aside",
+      "attributes": { "data-type": "sidebar", "class": "box" }
+    },
+    "hwprtablecontainer": {
+      "element": "div",
+      "attributes": { "role": "table" }
+    },
+    "hwprtable": {
+      "element": "table",
+      "attributes": { "role": "table" }
+    },
+    "hwprtd": {
+      "element": "td",
+      "attributes": {}
+    },
+    "hwprtr": {
+      "element": "tr",
+      "attributes": {}
+    },
+    "hwprnote": {
+      "element": "div",
+      "attributes": { "data-type": "note", "role": "note" }
+    },
+    "hwprfootnote": {
+      "element": "span",
+      "attributes": { "data-type": "footnote" }
+    },
+    "hwprendnote": {
+      "element": "span",
+      "attributes": { "data-type": "endnote", "role": "doc-endnote" }
+    },
+    "hwprfig": {
+      "element": "figure",
+      "attributes": {}
+    },
+    "hwprexample": {
+      "element": "div",
+      "attributes": { "data-type": "example", "role": "doc-example" }
+    },
+    "hwprliteral": {
+      "element": "div",
+      "attributes": { "data-type": "programlisting", "role": "doc-example" }
+    },
+    "hwprext": {
+      "element": "blockquote",
+      "attributes": { "class": "extract" }
+    },
+    "hwprpoetry": {
+      "element": "div",
+      "attributes": { "class": "poetry" }
+    },
+    "hwprletter": {
+      "element": "blockquote",
+      "attributes": { "class": "letter" }
+    },
+    "hwprepi": {
+      "element": "blockquote",
+      "attributes": { "class": "epigraph" }
+    },
+    "hwprnumlist": {
+      "element": "ol",
+      "attributes": {}
+    },
+    "hwprbulletlist": {
+      "element": "ul",
+      "attributes": {}
+    },
+    "hwprsimplelist": {
+      "element": "ul",
+      "attributes": {}
+    },
+    "hwprdeflist": {
+      "element": "div",
+      "attributes": {}
+    },
+    "default": {
+      "element": "div",
+      "attributes": {}
+    }
+  },
+  "blocks": {
+    "hblkattribution": {
+      "element": "p",
+      "attributes": { "data-type": "attribution" }
+    },
+    "hblkattributioncont": {
+      "element": "p",
+      "attributes": { "data-type": "attribution" }
+    },
+    "hblktitle": {
+      "element": "h1",
+      "attributes": {}
+    },
+    "hblkchaptitle": {
+      "element": "h1",
+      "attributes": {}
+    },
+    "hblksubtitle": {
+      "element": "h2",
+      "attributes": { "role": "doc-subtitle" }
+    },
+    "hblkimg": {
+      "element": "img",
+      "attributes": {}
+    },
+    "hblklinespace": {
+      "element": "p",
+      "attributes": { "role": "separator" }
+    },
+    "hblkornspace": {
+      "element": "p",
+      "attributes": { "role": "separator" }
+    },
+    "hblkseparator": {
+      "element": "p",
+      "attributes": { "role": "separator" }
+    },
+    "default": {
+      "element": "p",
+      "attributes": {}
+    }
+  },
+  "inlines": {
+    "hspanem": {
+      "element": "em",
+      "attributes": {}
+    },
+    "hspanstrong": {
+      "element": "strong",
+      "attributes": {}
+    },
+    "hspansup": {
+      "element": "sup",
+      "attributes": {}
+    },
+    "hspansub": {
+      "element": "sub",
+      "attributes": {}
+    },
+    "hspana": {
+      "element": "a",
+      "attributes": {}
+    },
+    "hspanimg": {
+      "element": "img",
+      "attributes": {}
+    },
+    "default": {
+      "element": "span",
+      "attributes": {}
+    }
+  }
+}

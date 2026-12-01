@@ -1,0 +1,9 @@
+{
+  "name": "single-source-skills",
+  "description": "Agent Skills for a single-source book publishing workflow: Word manuscript to canonical HTML, EPUB and print-ready PDF.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Hederis"
+  },
+  "license": "MIT"
+}
