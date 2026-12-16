@@ -1,35 +1,81 @@
 ---
-name: paged-preview
-description: >
-  Build a self-contained pagedjs HTML preview file from an input HTML document
-  and optional CSS, open it in a browser, then enter an interactive CSS editing
-  loop where the user gives natural-language design instructions ("make headings
-  bigger", "change to letter size", "use a warmer background") and the agent
-  translates them into CSS overrides. Use when the user says things like
-  "preview my book", "show me the paged layout", "make it look like a book",
-  "help me design this document", or "I want to see how this HTML looks printed."
-tools: Read, Write, Bash
+name: book-print-layout
+description: >-
+  Produces styles/print.css for a book project by building a live paged preview
+  from source/book.html and guiding the user through an interactive CSS design
+  session. Use when the user wants to design or refine the print layout, set
+  trim size and margins, style headings and body text, or generate the print
+  stylesheet before running book-html-to-pdf. Expects source/book.html produced
+  by book-html-cleanup.
 ---
 
-# paged-preview
+# book-print-layout
 
-This skill transforms any HTML file into a live, browser-viewable paginated book layout using [pagedjs](https://pagedjs.org/), then lets the user refine the design through plain-English instructions.
+Creates `styles/print.css` for the print stage of the pipeline. It builds a
+self-contained browser preview of `source/book.html` using
+[pagedjs](https://pagedjs.org/), then guides the user through plain-English
+design instructions until the layout is approved. When the session ends, the
+CSS is saved to `styles/print.css`.
 
-No build tools, no npm, no Puppeteer. The output is a single self-contained HTML file the user opens in any browser.
+No build tools, no npm, no Puppeteer.
 
 ---
 
 ## Inputs
 
+- `source/book.html` — required. The spec-conformant source file; run
+  `book-html-cleanup` first if it has not been produced yet.
+- `styles/print.css` — optional. An existing print stylesheet to use as a
+  starting point. If absent, the default book CSS embedded in this skill is
+  used.
+
+## Outputs
+
+- `styles/print.css` — the finished print stylesheet, written at session end.
+- `output/<bookname>-preview.html` — a temporary browser-preview file used
+  during the design session; may be discarded after `styles/print.css` is saved.
+
+## Dependencies
+
+No external tools required beyond a modern web browser to view the preview.
+
+---
+
+## Steps
+
+1. Parse inputs (see Step 1 below). Confirm `source/book.html` exists; if not,
+   stop and tell the user to run `book-html-cleanup` first.
+2. Build the preview HTML (Steps 2–4).
+3. Write the preview file and open it in the browser (Steps 5–6).
+4. Run the interactive CSS editing loop until the user is done (Step 7).
+5. On "done" / approval, write the final CSS to `styles/print.css`.
+
+---
+
+## Step 1: Parse and validate inputs
+
 Arguments are passed as `$ARGUMENTS` (space-separated):
 
 ```
-/paged-preview <input.html> [styles.css] [output.html]
+/book-print-layout [source/book.html] [styles/print.css] [output-preview.html]
 ```
 
-- `input.html` — required. The source HTML document or fragment.
-- `styles.css` — optional. A CSS file to use as the book's stylesheet. If omitted, the default book CSS embedded in this skill is used.
-- `output.html` — optional. Where to write the preview file. Defaults to the input filename with `-preview` appended before `.html` (e.g. `mybook.html` → `mybook-preview.html`).
+Defaults (applied when arguments are absent):
+- `input.html` → `source/book.html`
+- `styles.css` → `styles/print.css` (if the file exists; otherwise use the
+  built-in default CSS)
+- `output.html` → `output/<stem>-preview.html` where `<stem>` is the base name
+  of the input file without extension
+
+Parsing rules:
+1. Split `$ARGUMENTS` on spaces. The first token is the input HTML path; second
+   (if it ends in `.css`) is the CSS path; third is the output path.
+2. If only one argument is given, it is the input HTML path.
+3. If a second argument is given but does not end in `.css`, treat it as the
+   output path and use the default CSS logic above.
+4. Confirm the input file exists by attempting to `Read` it. If it does not
+   exist, stop and tell the user.
+5. If a CSS file was specified (or `styles/print.css` exists), `Read` it now.
 
 ---
 
@@ -198,8 +244,8 @@ Use the **CSS Translation Guide** at the bottom of this skill to convert the use
 - **"undo the last change"** / **"undo"**: Remove the last comment+rules block added to `user-overrides` (the most recent `/* ... */` comment and the CSS rules following it, up to the next comment or end of block). Write the file.
 - **"reset styles"** / **"start over"** / **"clear my changes"**: Replace the contents of `user-overrides` with just the original comment: `/* CSS overrides added during the editing session will appear here */`. Write the file.
 - **"show me the current CSS"** / **"what have we changed?"**: Print the current contents of `user-overrides` in a code block.
-- **"save the CSS"** / **"export styles"** / **"save final CSS"**: Extract the contents of all three style blocks, combine them (base-reset first, then book-styles, then user-overrides), and write to a new file with the same name as the output HTML but with `.css` extension. Tell the user where the file was saved.
-- **"done"** / **"that's good"** / **"finished"**: Exit the loop. Tell the user the final output path.
+- **"save the CSS"** / **"export styles"** / **"save final CSS"**: Extract the contents of `book-styles` and `user-overrides` (omit `base-reset` — that is preview scaffolding, not book CSS), combine them, and write to `styles/print.css`. Tell the user the file was saved and that it is ready for `book-html-to-pdf`.
+- **"done"** / **"that's good"** / **"finished"**: Save the final CSS to `styles/print.css` (same extraction as "save the CSS" above), then exit the loop. Tell the user the file is at `styles/print.css` and the next step is `book-html-to-pdf`.
 
 ---
 
