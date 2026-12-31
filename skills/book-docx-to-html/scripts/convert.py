@@ -21,6 +21,7 @@ The HTML is not spec-conformant yet — run book-html-cleanup after this skill.
 
 import re
 import sys
+import shutil
 import zipfile
 import random
 import string
@@ -295,7 +296,7 @@ def post_process(html_fragment: str, id_to_profile: dict, numbering: dict) -> et
             el.set('data-hederis-type', 'hwprtd')
             el.set('class', 'hwprtd')
 
-        # Tag figure and figcaption.
+        # Tag figure, figcaption, and embedded img elements.
         if tag == 'figure':
             el.set('data-hederis-type', 'hwprfig')
             el.set('class', 'hwprfig')
@@ -303,6 +304,12 @@ def post_process(html_fragment: str, id_to_profile: dict, numbering: dict) -> et
             el.tag = 'p'
             el.set('data-hederis-type', 'hblkcaption')
             el.set('class', 'hblkcaption')
+            if not el.get('id'):
+                el.set('id', _gen_id(used_ids))
+        elif tag == 'img':
+            if not el.get('data-hederis-type'):
+                el.set('data-hederis-type', 'hblkimg')
+                el.set('class', 'hblkimg')
             if not el.get('id'):
                 el.set('id', _gen_id(used_ids))
 
@@ -336,6 +343,94 @@ def merge_bodies(bodies: list) -> etree._Element:
 
 
 # ---------------------------------------------------------------------------
+# Image-holder resolution
+# ---------------------------------------------------------------------------
+
+def get_image_holder_classes(id_to_name: dict) -> set:
+    """
+    Return the set of sanitized class names whose display name indicates an
+    image-holder paragraph (text = filename, not embedded image).
+
+    Matches any style whose display name contains 'image holder' or
+    'imageholder' (case-insensitive), covering 'HED Image holder', 'Image
+    Holder', etc.
+    """
+    classes = set()
+    for style_id, display_name in id_to_name.items():
+        normalized = display_name.lower().replace(' ', '')
+        if 'imageholder' in normalized:
+            classes.add(sanitize_id(style_id))
+    return classes
+
+
+def resolve_image_references(
+    body: etree._Element,
+    image_holder_classes: set,
+    manuscript_dir: Path,
+    images_dir: Path,
+    used_ids: set,
+) -> int:
+    """
+    Find <p> elements whose class is in image_holder_classes, treat their text
+    as an image filename, copy the file to images_dir, and replace the <p>
+    with an <img data-hederis-type="hblkimg">.
+
+    Searches for the source file in manuscript_dir first, then images_dir.
+    Logs a warning to stderr for any filename that cannot be resolved.
+
+    Returns the number of images successfully resolved.
+    """
+    if not image_holder_classes:
+        return 0
+
+    replacements = []  # (parent_el, child_index, old_el, new_el)
+
+    for parent in body.iter():
+        for i, el in enumerate(list(parent)):
+            if el.tag != 'p':
+                continue
+            cls = el.get('class', '')
+            if cls not in image_holder_classes:
+                continue
+
+            filename = ''.join(el.itertext()).strip()
+            if not filename:
+                continue
+
+            source_path = None
+            for search_dir in [manuscript_dir, images_dir]:
+                candidate = search_dir / filename
+                if candidate.exists():
+                    source_path = candidate
+                    break
+
+            if source_path is None:
+                print(f'  Warning: image file not found for image holder: {filename!r}',
+                      file=sys.stderr)
+                continue
+
+            images_dir.mkdir(parents=True, exist_ok=True)
+            dest = images_dir / source_path.name
+            if not dest.exists():
+                shutil.copy2(source_path, dest)
+
+            img_el = etree.Element('img')
+            img_el.set('src', f'images/{source_path.name}')
+            img_el.set('data-hederis-type', 'hblkimg')
+            img_el.set('class', 'hblkimg')
+            img_el.set('id', el.get('id') or _gen_id(used_ids))
+            img_el.set('data-src-style', cls)
+
+            replacements.append((parent, i, el, img_el))
+
+    for parent, i, old_el, new_el in reversed(replacements):
+        parent.remove(old_el)
+        parent.insert(i, new_el)
+
+    return len(replacements)
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
@@ -357,14 +452,18 @@ def convert(input_path: str, source_dir: str):
 
     all_bodies = []
     total_warnings = []
+    total_ref_images = 0
 
     for docx_path in docx_files:
         print(f'Converting: {docx_path.name}')
 
         id_to_name, id_to_profile = parse_styles(str(docx_path))
         numbering = parse_numbering(str(docx_path))
+        image_holder_classes = get_image_holder_classes(id_to_name)
 
         print(f'  Styles found: {len(id_to_name)}')
+        if image_holder_classes:
+            print(f'  Image-holder styles: {sorted(image_holder_classes)}')
 
         style_map_str = build_style_map(id_to_name)
         html_fragment, warnings = run_mammoth(str(docx_path), style_map_str, images_dir)
@@ -378,6 +477,13 @@ def convert(input_path: str, source_dir: str):
         total_warnings.extend(warnings)
 
         body = post_process(html_fragment, id_to_profile, numbering)
+
+        used_ids = {el.get('id') for el in body.iter() if el.get('id')}
+        n_ref = resolve_image_references(
+            body, image_holder_classes, docx_path.parent, images_dir, used_ids
+        )
+        total_ref_images += n_ref
+
         all_bodies.append(body)
 
     merged_body = merge_bodies(all_bodies) if len(all_bodies) > 1 else all_bodies[0]
@@ -393,13 +499,16 @@ def convert(input_path: str, source_dir: str):
     output_path.write_text(out_str, encoding='utf-8')
 
     n_blocks = sum(1 for el in merged_body.iter() if el.tag == 'p')
-    n_images = len(list(images_dir.glob('*'))) if images_dir.exists() else 0
+    n_images_total = len(list(images_dir.glob('*'))) if images_dir.exists() else 0
+    n_embedded = n_images_total - total_ref_images
 
     print(f'\nDone.')
-    print(f'  Paragraphs: {n_blocks}')
-    print(f'  Images:     {n_images} → {images_dir}')
-    print(f'  Output:     {output_path}')
-    print(f'  Warnings:   {len(total_warnings)}')
+    print(f'  Paragraphs:       {n_blocks}')
+    print(f'  Images embedded:  {n_embedded}')
+    print(f'  Images by ref:    {total_ref_images}')
+    print(f'  Images total:     {n_images_total} → {images_dir}')
+    print(f'  Output:           {output_path}')
+    print(f'  Warnings:         {len(total_warnings)}')
     print(f'\nNext step: run book-html-cleanup on {output_path}')
 
 
