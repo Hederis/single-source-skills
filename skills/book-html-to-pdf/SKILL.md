@@ -216,6 +216,10 @@ the finished trim size; the bleed adds to the physical sheet size.
   different from the preview. Install missing fonts before running.
 - **Pagedjs-cli slow on long books**: pagedjs-cli paginates in a headless
   browser; a 300-page book may take 2–5 minutes. This is normal.
+- **Pagedjs-cli fails on complex tables**: very large or complex tables (many
+  rows, nested cells, or `page-break-inside: avoid` on a table that spans
+  most of a page) can cause pagedjs-cli to hang or render nothing after the
+  table. If this happens, switch to WeasyPrint (Option A).
 - **WeasyPrint line-break differences**: WeasyPrint and pagedjs use different
   line-break algorithms. Page counts may differ by a few pages from the browser
   preview. If exact match to the preview is required, use Option B.

@@ -107,6 +107,8 @@ The most common section misclassifications to check:
 Scan through the flat element list. Focus on elements marked
 `data-auto-tagged="true"` — especially any that look wrong in context.
 
+`hblksubtitle` is the correct type only for a subtitle on a title page (directly beneath a book title). The annotation heuristic often over-applies it to in-chapter subheadings and TOC entries. Any `hblksubtitle` that is not immediately after a `hblkchaptitle` on the title page should almost certainly be `hblksubhead` (chapter subheading) or left as `hblkp`.
+
 **High-priority items to check:**
 
 | Situation | Likely wrong type | Correct type |
@@ -120,6 +122,7 @@ Scan through the flat element list. Focus on elements marked
 | Chapter number ("Chapter 1") | `hblkchaptitle` | `hblknumber` |
 | Part number ("Part One") | `hblkchaptitle` | `hblknumber` |
 | In-text subheading | `hblkp` | `hblksubhead` |
+| Section subheading (h2-level heading within a chapter) | `hblksubtitle` | `hblksubhead` |
 | Blank line used as separator | `hblkp` | `hblklinespace` |
 | Ornament / dingbat separator | `hblkp` | `hblkornspace` |
 

@@ -117,6 +117,8 @@ Parse the output:
 
 **Heuristic for full doc vs. fragment**: if the first 500 characters of the input file contain `<html` or `<!DOCTYPE`, it is a full document — use the extraction above. Otherwise use the entire file content as the body.
 
+**Rewrite image paths**: the source HTML references images as `src="images/…"` relative to `source/`, but the preview file lives in `output/`. After extracting the body, replace every occurrence of `src="images/` with `src="../source/images/` so images resolve correctly when the preview file is opened in a browser.
+
 **Strip crop marks from all CSS**: before embedding any CSS into the output file, replace every occurrence of `marks: crop cross;` and `marks: crop cross` with an empty string. These crop marks render as visual artifacts in a screen preview.
 
 ---
@@ -209,7 +211,13 @@ uname -s
 ```
 
 Based on the output:
-- `Darwin` (macOS) → `open "OUTPUT_PATH"`
+- `Darwin` (macOS) → try browsers in order so the file doesn't open in a code editor:
+  ```bash
+  open -a "Google Chrome" "OUTPUT_PATH" 2>/dev/null || \
+  open -a "Safari" "OUTPUT_PATH" 2>/dev/null || \
+  open -a "Firefox" "OUTPUT_PATH" 2>/dev/null || \
+  open "OUTPUT_PATH"
+  ```
 - `Linux` → `xdg-open "OUTPUT_PATH" 2>/dev/null || sensible-browser "OUTPUT_PATH" 2>/dev/null`
 - Anything else or if `uname` fails → Tell the user to open the file manually
 
@@ -229,6 +237,8 @@ Then for each user message, follow this procedure:
 ### A. Translate natural language → CSS
 
 Use the **CSS Translation Guide** at the bottom of this skill to convert the user's instruction into one or more CSS rules. If the instruction is ambiguous, make a reasonable interpretation and describe what you're doing. If you genuinely cannot figure out the intent, ask one clarifying question.
+
+**Targeting a specific element**: to style a particular paragraph or heading, the user can reference it by its text content (e.g. `p:has(> em:first-child)`) or by its `id` attribute from `source/book.html` (e.g. `#p3f8a1c2 { … }`). If the user wants to target a specific element, offer to read `source/book.html` to find the right id.
 
 ### B. Update the override block
 

@@ -354,18 +354,23 @@ def _transfer_container_ids(body) -> None:
 
 
 def flatten_body(body) -> list:
-    """Return a flat list of all typed elements from body, in document order."""
+    """Return a flat list of all typed block/section elements from body, in document order."""
     skip_tags = {'html', 'head', 'body', 'script', 'style', 'meta', 'link'}
     result = []
 
     def walk(node):
         htype = node.get('data-hederis-type', '')
         if htype:
-            result.append(node)
-            # Don't descend into already-typed wrappers/sections from the
-            # source; we'll re-nest everything from the flat list.
-            if re.match(r'^(hsec|hwpr)', htype):
-                return
+            # Inline elements (hspan*) are content inside blocks, not blocks
+            # themselves. build_element copies them via deepcopy, so they must
+            # not appear separately in the flat list or they'll be emitted twice.
+            if not re.match(r'^hspan', htype):
+                result.append(node)
+            # Stop descending into any typed element. For hblk/hspan this
+            # prevents inline children from being extracted as top-level items.
+            # For hsec/hwpr this avoids re-adding nested blocks from
+            # pre-structured input (they'll be re-nested by build_section).
+            return
         for child in node:
             if child.tag not in skip_tags and callable(child.tag):
                 continue
