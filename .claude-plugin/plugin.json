@@ -3,7 +3,11 @@
   "description": "Agent Skills for a single-source book publishing workflow: Word manuscript to canonical HTML, EPUB and print-ready PDF.",
   "version": "0.1.0",
   "author": {
-    "name": "Hederis"
+    "name": "Hederis",
+    "url": "https://hederis.com"
   },
-  "license": "MIT"
+  "homepage": "https://github.com/Hederis/single-source-skills",
+  "repository": "https://github.com/Hederis/single-source-skills",
+  "license": "MIT",
+  "keywords": ["book", "publishing", "epub", "pdf", "docx", "single-source", "typesetting"]
 }

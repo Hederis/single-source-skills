@@ -49,7 +49,7 @@ manuscript.docx
 ### As a Claude Code plugin
 
 ```
-/plugin install <marketplace-or-repo-path>
+claude plugin install github:Hederis/single-source-skills
 ```
 
 ### Manually (any agent that supports Agent Skills)
