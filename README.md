@@ -57,6 +57,29 @@ manuscript.docx
 Copy the folders in `skills/` into your agent's skills directory, for example
 `~/.claude/skills/` for Claude Code.
 
+## Updating
+
+### As a Claude Code plugin
+
+```
+/plugin update <plugin-name>
+```
+
+### Manually installed
+
+Re-copy the updated folders from `skills/` over your existing installation:
+
+```bash
+cp -r skills/* ~/.claude/skills/
+```
+
+If you cloned the repo, pull first:
+
+```bash
+git pull
+cp -r skills/* ~/.claude/skills/
+```
+
 ## Usage
 
 Put your manuscript in a project folder and ask your agent something like:
