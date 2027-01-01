@@ -134,6 +134,15 @@ def fix_internal_links(sections, filenames, id_map):
                     el.set('href', f'{target_file}#{target_id}')
 
 
+def strip_broken_fragment_links(sections, id_map):
+    """Remove href from fragment-only links whose target ID does not exist."""
+    for section in sections:
+        for el in section.iter():
+            href = el.get('href', '')
+            if href.startswith('#') and href[1:] not in id_map:
+                del el.attrib['href']
+
+
 def fix_image_src_paths(sections):
     """Rewrite img src values to use the EPUB Images/ path."""
     for section in sections:
@@ -144,7 +153,10 @@ def fix_image_src_paths(sections):
 
 
 def fix_css_image_urls(css_content):
-    """Rewrite url() image references in CSS to use the EPUB Images/ path."""
+    """Rewrite url() image references in CSS to use the EPUB Text/Images/ path.
+
+    CSS lives at Text/Styles/epub.css, so '../Images/' resolves to Text/Images/.
+    """
     def repl(match):
         raw = match.group(1).strip().strip('"\'')
         if raw.startswith('http') or raw.startswith('../Images/'):
@@ -259,6 +271,7 @@ def build_epub(html_path, css_path, meta_path, output_path):
     filenames = [make_xhtml_filename(sec, i + 1) for i, sec in enumerate(sections)]
     id_map = build_id_to_file_map(sections, filenames)
     fix_internal_links(sections, filenames, id_map)
+    strip_broken_fragment_links(sections, id_map)
     fix_image_src_paths(sections)
 
     book = epub.EpubBook()
@@ -286,6 +299,8 @@ def build_epub(html_path, css_path, meta_path, output_path):
     if metadata.get('publisher'):
         book.add_metadata('DC', 'publisher', metadata['publisher'])
 
+    # EPUB 3 <meta property="…"> carries its value as text content, not as a
+    # 'content' attribute.  Pass value as the positional arg, not in others.
     for prop, value in [
         ('schema:accessMode',               'textual'),
         ('schema:accessModeSufficient',     'textual'),
@@ -293,7 +308,7 @@ def build_epub(html_path, css_path, meta_path, output_path):
         ('schema:accessibilityHazard',      'none'),
         ('schema:accessibilitySummary',     'This publication conforms to WCAG 2.0 Level A.'),
     ]:
-        book.add_metadata(None, 'meta', '', {'property': prop, 'content': value})
+        book.add_metadata(None, 'meta', value, {'property': prop})
 
     css_item = epub.EpubItem(
         uid='epub-css',
@@ -326,7 +341,11 @@ def build_epub(html_path, css_path, meta_path, output_path):
             lang=metadata.get('language', 'en'),
         )
         chapter.set_content(xhtml.encode('utf-8'))
-        chapter.add_item(css_item)
+        # Do NOT call chapter.add_item(css_item): ebooklib's get_content()
+        # would inject a second <link> tag using the file_name as a root-relative
+        # path, which readers incorrectly resolve relative to the XHTML file.
+        # The <link href="../Styles/epub.css"> written by serialize_to_xhtml is
+        # the authoritative, correctly resolved reference.
         book.add_item(chapter)
         epub_chapters.append((title, fname, chapter))
 

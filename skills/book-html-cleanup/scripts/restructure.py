@@ -188,12 +188,44 @@ AUTO_WRAP = {
 # Utilities
 # ---------------------------------------------------------------------------
 
+# Attributes handled explicitly by build_element or that are only valid on
+# specific inline elements (href/name/target on <a>) — never copy these to
+# the output block element wholesale.
+_SKIP_ATTRS = {
+    'id', 'class', 'data-hederis-type', 'role', 'data-type',
+    'data-auto-tagged', 'data-parent-style', 'data-src-style',
+    'data-styleprofile', 'data-pairid',
+    # anchor-only attributes that are invalid on block elements
+    'href', 'name', 'target', 'rel',
+}
+
+# Block-level type prefixes — only these are seeded into used_ids so that
+# inline anchor IDs (hspana, hspansup …) don't reserve IDs up front.
+_BLOCK_PREFIXES = ('hblk', 'hsec', 'hwpr')
+
+
 def gen_id(used: set) -> str:
     while True:
         new_id = "p" + "".join(random.choices(string.ascii_lowercase + string.digits, k=8))
         if new_id not in used:
             used.add(new_id)
             return new_id
+
+
+def _dedup_child_ids(el, used_ids: set) -> None:
+    """Rename any id on a copied inline subtree that would duplicate an id
+    already in used_ids.  The first occurrence of each id is kept; subsequent
+    occurrences receive a fresh generated id."""
+    for child in el.iter():
+        if child is el:
+            continue
+        child_id = child.get('id')
+        if not child_id:
+            continue
+        if child_id in used_ids:
+            child.set('id', gen_id(used_ids))
+        else:
+            used_ids.add(child_id)
 
 
 def get_base_type(htype: str) -> str:
@@ -266,9 +298,10 @@ def build_element(htype: str, source_el, used_ids: set) -> etree._Element:
     if role:
         el.set('role', role)
 
-    # ID
+    # ID — regenerate unconditionally if already taken, so no two output
+    # elements share an id even when the source had collisions.
     el_id = (source_el.get('id') if source_el is not None else None) or gen_id(used_ids)
-    if el_id in used_ids and source_el is not None and source_el.get('id') != el_id:
+    if el_id in used_ids:
         el_id = gen_id(used_ids)
     used_ids.add(el_id)
     el.set('id', el_id)
@@ -278,13 +311,16 @@ def build_element(htype: str, source_el, used_ids: set) -> etree._Element:
         el.text = source_el.text
         for child in source_el:
             el.append(deepcopy(child))
-        # Keep useful data attributes (but drop annotation helpers).
+        # Copy all remaining attributes (src, alt, lang, …) so that elements
+        # like <img> keep their semantic attributes.  Anchor-only attributes
+        # (href, name, target, rel) are excluded by _SKIP_ATTRS so they don't
+        # end up on block elements like <p> or <section>.
         for attr in source_el.attrib:
-            if attr.startswith('data-') and attr not in (
-                'data-hederis-type', 'data-auto-tagged', 'data-parent-style',
-                'data-src-style', 'data-styleprofile', 'data-pairid',
-            ):
+            if attr not in _SKIP_ATTRS:
                 el.set(attr, source_el.get(attr))
+        # Deduplicate ids on copied inline children — the first occurrence of
+        # each id wins; any repeat gets a fresh generated id.
+        _dedup_child_ids(el, used_ids)
 
     return el
 
@@ -292,6 +328,30 @@ def build_element(htype: str, source_el, used_ids: set) -> etree._Element:
 # ---------------------------------------------------------------------------
 # Flattening and grouping
 # ---------------------------------------------------------------------------
+
+def _transfer_container_ids(body) -> None:
+    """Move IDs from non-typed wrapper elements (e.g. <li id="footnote-1">) to
+    their first typed descendant so the ID survives restructuring.
+
+    Only replaces auto-generated IDs (pattern: p + 8 lowercase/digit chars) on
+    the target element, not intentional IDs like '_Toc…' or 'footnote-ref-1'.
+    """
+    for el in body.iter():
+        if el.get('data-hederis-type'):
+            continue
+        el_id = el.get('id', '')
+        if not el_id:
+            continue
+        for desc in el.iter():
+            if desc is el:
+                continue
+            if desc.get('data-hederis-type', ''):
+                existing = desc.get('id', '')
+                if not existing or re.fullmatch(r'p[a-z0-9]{8}', existing):
+                    desc.set('id', el_id)
+                    del el.attrib['id']
+                break
+
 
 def flatten_body(body) -> list:
     """Return a flat list of all typed elements from body, in document order."""
@@ -467,12 +527,17 @@ def restructure(html_path: str, output_path: str):
     if body is None:
         sys.exit("Error: no <body> element found")
 
+    _transfer_container_ids(body)
     flat = flatten_body(body)
     if not flat:
         sys.exit("Error: no typed elements found — run annotate.py first")
 
-    # Seed used_ids from the existing document.
-    used_ids: set = {el.get('id') for el in body.iter() if el.get('id')}
+    # Start with an empty id set.  IDs are claimed on a first-come-first-served
+    # basis as build_element and _dedup_child_ids process elements.  Pre-seeding
+    # from body.iter() caused false positives: an element's own source id was
+    # already in the set when build_element processed it, forcing an unnecessary
+    # rename and breaking all links that pointed to that id.
+    used_ids: set = set()
 
     sections = split_into_sections(flat)
 
