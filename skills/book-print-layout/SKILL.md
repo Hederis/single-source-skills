@@ -161,6 +161,9 @@ BODY_CONTENT
     <script>window.PagedConfig = { auto: false };</script>
     <script src="https://unpkg.com/pagedjs/dist/paged.polyfill.js"></script>
     <script>
+HANDLER_CONTENT
+    </script>
+    <script>
       document.fonts.ready.then(function() {
         if (window.Paged && window.Paged.preview) {
           window.Paged.preview();
@@ -182,11 +185,13 @@ Where:
 - `CSS_RESET_CONTENT` → the **CSS Reset** block from the bottom of this skill file
 - `BOOK_STYLES_CONTENT` → the CSS assembled in Step 3
 - `BODY_CONTENT` → the extracted body HTML from Step 2
+- `HANDLER_CONTENT` → the full contents of `skills/book-print-layout/assets/pagedjs-handler.js`. Read that file and paste its contents verbatim between the `<script>` tags.
 
 **Critical ordering rules** (do not rearrange):
 1. The `<script>window.PagedConfig = { auto: false };</script>` tag MUST appear before the CDN `<script src>` tag. If pagedjs auto-runs before this is set, it fires before any handler registration and the layout will be wrong.
-2. Both script tags belong inside `<body>`, not `<head>`, so the DOM is fully parsed when pagedjs runs.
-3. `document.fonts.ready` must be awaited — `DOMContentLoaded` alone is insufficient because font loading is asynchronous and pagedjs must know the final font metrics to calculate line breaks correctly.
+2. The handler `<script>` block MUST appear after the CDN `<script src>` tag (pagedjs must be loaded before the handler registers itself) and before the `document.fonts.ready` block (the handler must be registered before `preview()` is called).
+3. Both script tags belong inside `<body>`, not `<head>`, so the DOM is fully parsed when pagedjs runs.
+4. `document.fonts.ready` must be awaited — `DOMContentLoaded` alone is insufficient because font loading is asynchronous and pagedjs must know the final font metrics to calculate line breaks correctly.
 
 ---
 
@@ -620,6 +625,28 @@ pre {
   margin: 1em 0;
   padding: 0.5em 0;
   page-break-inside: avoid;
+}
+
+/* ============================================================
+   VISUAL BREAK ELEMENTS
+   These elements are intentionally empty in the source HTML.
+   min-height ensures they occupy space in WeasyPrint; the
+   pagedjs handler (pagedjs-handler.js) handles the same issue
+   for the browser preview via a JS placeholder approach.
+   ============================================================ */
+
+[data-hederis-type="hblklinespace"] {
+  min-height: 1.5em;
+}
+
+[data-hederis-type="hblkornspace"] {
+  min-height: 2em;
+  text-align: center;
+}
+
+[data-hederis-type="hblkseparator"] {
+  min-height: 1.5em;
+  text-align: center;
 }
 ```
 

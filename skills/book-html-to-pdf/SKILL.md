@@ -110,16 +110,29 @@ pagedjs-cli --version 2>/dev/null
 
 ---
 
+## Step 2.5: Preprocess the HTML
+
+Run this before either renderer:
+
+```bash
+python3 scripts/preprocess_html.py INPUT_HTML /tmp/book-preprocessed.html
+```
+
+Use `/tmp/book-preprocessed.html` as `INPUT_HTML` for the renderer steps below.
+The original `source/book.html` is never modified.
+
+---
+
 ## Step 3A: Render with WeasyPrint
 
 Run the script at `scripts/html_to_pdf_weasyprint.py`:
 
 ```bash
-python3 scripts/html_to_pdf_weasyprint.py INPUT_HTML PRINT_CSS OUTPUT_PDF [--marks MARKS_MODE] [--bleed 0.125]
+python3 scripts/html_to_pdf_weasyprint.py /tmp/book-preprocessed.html PRINT_CSS OUTPUT_PDF [--marks MARKS_MODE] [--bleed 0.125]
 ```
 
 Where:
-- `INPUT_HTML`, `PRINT_CSS`, `OUTPUT_PDF` are the resolved paths from Step 1.
+- `PRINT_CSS`, `OUTPUT_PDF` are the resolved paths from Step 1.
 - `--marks MARKS_MODE` is included only if the user requested marks (use the
   mode from Step 1: `crop`, `cross`, or `crop-cross`).
 - `--bleed 0.125` is the default bleed; ask the user if they want a different
@@ -137,10 +150,30 @@ If the script exits non-zero:
 
 ## Step 3B: Render with pagedjs-cli
 
+First, inject the Hederis pagedjs handler into the preprocessed HTML so it runs
+inside headless Chromium. The handler must appear after the pagedjs CDN `<script>`
+tag but before the `preview()` call. Run this to insert it:
+
+```bash
+python3 -c "
+import sys, re, pathlib
+html = pathlib.Path(sys.argv[1]).read_text()
+handler = pathlib.Path(sys.argv[2]).read_text()
+tag = '<script>\n' + handler + '\n    </script>'
+# insert after the paged.polyfill CDN script tag
+html = re.sub(
+    r'(<script src=\"[^\"]*paged[^\"]*\"></script>)',
+    r'\1\n    ' + tag,
+    html
+)
+pathlib.Path(sys.argv[3]).write_text(html)
+" /tmp/book-preprocessed.html skills/book-print-layout/assets/pagedjs-handler.js /tmp/book-for-paged.html
+```
+
 **Base command (no marks):**
 
 ```bash
-pagedjs-cli INPUT_HTML \
+pagedjs-cli /tmp/book-for-paged.html \
   --style PRINT_CSS \
   --output OUTPUT_PDF
 ```
@@ -156,7 +189,7 @@ pagedjs-cli INPUT_HTML \
 Pass it with `--additional-styles`:
 
 ```bash
-pagedjs-cli INPUT_HTML \
+pagedjs-cli /tmp/book-for-paged.html \
   --style PRINT_CSS \
   --additional-styles "@page { marks: crop cross; bleed: 0.125in; }" \
   --output OUTPUT_PDF
