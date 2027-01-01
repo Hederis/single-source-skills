@@ -1,0 +1,21 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "single-source-skills",
+  "description": "Agent Skills for a single-source book publishing workflow: Word manuscript to canonical HTML, EPUB and print-ready PDF.",
+  "owner": {
+    "name": "Hederis",
+    "url": "https://hederis.com"
+  },
+  "plugins": [
+    {
+      "name": "single-source-skills",
+      "description": "Agent Skills for a complete single-source book publishing workflow: Word manuscript → canonical HTML → validated EPUB and print-ready PDF.",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Hederis/single-source-skills.git"
+      },
+      "category": "productivity",
+      "homepage": "https://github.com/Hederis/single-source-skills"
+    }
+  ]
+}
